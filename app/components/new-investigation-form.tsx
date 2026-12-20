@@ -4,6 +4,12 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 
 type TargetType = "url" | "domain" | "ip" | "hash";
+type InvestigationReport = {
+  summary: string;
+  risk_explanation: string;
+  recommendations: string[];
+  uncertainties: string[];
+};
 
 export function NewInvestigationForm() {
   const router = useRouter();
@@ -11,11 +17,18 @@ export function NewInvestigationForm() {
   const [targetType, setTargetType] = useState<TargetType>("domain");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [reportBusy, setReportBusy] = useState(false);
+  const [report, setReport] = useState<InvestigationReport | null>(null);
+  const [reportError, setReportError] = useState("");
+  const [investigationId, setInvestigationId] = useState("");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setMessage("");
+    setReport(null);
+    setReportError("");
+    setInvestigationId("");
 
     try {
       const response = await fetch("/api/investigations", {
@@ -30,17 +43,18 @@ export function NewInvestigationForm() {
         return;
       }
 
-      const investigationId = result.investigation?.id as string | undefined;
+      const id = result.investigation?.id as string | undefined;
       setTarget("");
 
-      if (!investigationId) {
+      if (!id) {
         setMessage("Investigation saved, but its ID was not returned.");
         router.refresh();
         return;
       }
 
+      setInvestigationId(id);
       setMessage("Investigation saved. Running passive intelligence checks…");
-      const collectionResponse = await fetch(`/api/investigations/${investigationId}/collect`, {
+      const collectionResponse = await fetch(\`/api/investigations/\${id}/collect\`, {
         method: "POST",
       });
       const collection = await collectionResponse.json();
@@ -49,21 +63,44 @@ export function NewInvestigationForm() {
         setMessage(collection.error ?? "Investigation saved, but collection could not complete.");
       } else {
         const summary = (collection.providers ?? [])
-          .map((provider: { provider: string; status: string }) => `${provider.provider}: ${provider.status.replace("_", " ")}`)
+          .map((provider: { provider: string; status: string }) => \`\${provider.provider}: \${provider.status.replace("_", " ")}\`)
           .join(" · ");
         const assessment = collection.assessment as
           | { level: string; score: number | null; summary: string }
           | undefined;
         const risk = assessment
-          ? `Risk: ${assessment.level.toUpperCase()}${assessment.score === null ? "" : ` (${assessment.score}/100)`} — ${assessment.summary}`
+          ? \`Risk: \${assessment.level.toUpperCase()}\${assessment.score === null ? "" : \` (\${assessment.score}/100)\`} — \${assessment.summary}\`
           : "Risk assessment was not returned.";
-        setMessage(`Collection finished — ${summary}. ${risk}`);
+        setMessage(\`Collection finished — \${summary}. \${risk}\`);
       }
       router.refresh();
     } catch {
       setMessage("Network error. The investigation may have been saved; refresh to check.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function generateReport() {
+    if (!investigationId) return;
+    setReportBusy(true);
+    setReportError("");
+    setReport(null);
+
+    try {
+      const response = await fetch(\`/api/investigations/\${investigationId}/report\`, {
+        method: "POST",
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setReportError(result.error ?? "Could not generate the AI report.");
+        return;
+      }
+      setReport(result.report as InvestigationReport);
+    } catch {
+      setReportError("Network error while generating the report.");
+    } finally {
+      setReportBusy(false);
     }
   }
 
@@ -111,7 +148,53 @@ export function NewInvestigationForm() {
           </button>
         </div>
       </form>
+
       {message && <p role="status" className="mt-3 text-xs text-slate-300">{message}</p>}
+
+      {investigationId && !busy && (
+        <div className="mt-4 border-t border-[var(--border)] pt-4">
+          <button
+            type="button"
+            onClick={generateReport}
+            disabled={reportBusy}
+            className="rounded-xl border border-emerald-300/30 bg-emerald-300/10 px-4 py-2.5 text-xs font-semibold text-emerald-100 transition hover:bg-emerald-300/15 disabled:opacity-50"
+          >
+            {reportBusy ? "Generating report…" : report ? "Report generated" : "Generate AI report"}
+          </button>
+          <p className="mt-2 text-[11px] text-[var(--muted)]">
+            DeepSeek explains the collected evidence. It cannot change the deterministic risk score.
+          </p>
+          {reportError && <p role="alert" className="mt-3 text-xs text-amber-200">{reportError}</p>}
+          {report && (
+            <div className="mt-4 space-y-4 rounded-xl border border-[var(--border)] bg-[#080f18] p-4">
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-emerald-200">Investigation report</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-200">{report.summary}</p>
+              </div>
+              <div>
+                <h4 className="text-xs font-semibold text-slate-300">Risk explanation</h4>
+                <p className="mt-1 text-xs leading-5 text-slate-400">{report.risk_explanation}</p>
+              </div>
+              {report.recommendations.length > 0 && (
+                <div>
+                  <h4 className="text-xs font-semibold text-slate-300">Defensive recommendations</h4>
+                  <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-5 text-slate-400">
+                    {report.recommendations.map((item, index) => <li key={index}>{item}</li>)}
+                  </ul>
+                </div>
+              )}
+              {report.uncertainties.length > 0 && (
+                <div>
+                  <h4 className="text-xs font-semibold text-slate-300">Limitations and uncertainties</h4>
+                  <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-5 text-slate-400">
+                    {report.uncertainties.map((item, index) => <li key={index}>{item}</li>)}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }

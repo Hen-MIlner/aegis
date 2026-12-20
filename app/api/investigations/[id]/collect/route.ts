@@ -95,7 +95,9 @@ export async function POST(_request: Request, context: RouteContext) {
   }
 
   const completedAt = new Date().toISOString();
-  const finalStatus = assessment.level === "unknown" ? "failed" : "completed";
+  // Collection completed successfully even when provider coverage is inconclusive.
+  // The separate risk_level="unknown" field communicates that no reliable score exists.
+  const finalStatus = "completed";
   const { error: updateError } = await supabase
     .from("investigations")
     .update({
