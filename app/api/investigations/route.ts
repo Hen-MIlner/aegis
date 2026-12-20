@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
@@ -43,8 +44,10 @@ function validateIndicator(value: unknown, requestedType: unknown):
   }
 
   if (requestedType === "ip") {
-    const { isIP } = awaitImportNetPlaceholder;
-    return { ok: false, message: "IP validation is temporarily unavailable." };
+    if (isIP(target) === 0) {
+      return { ok: false, message: "Enter a valid IPv4 or IPv6 address." };
+    }
+    return { ok: true, target, target_type: "ip" };
   }
 
   if (requestedType === "hash") {
@@ -56,8 +59,6 @@ function validateIndicator(value: unknown, requestedType: unknown):
 
   return { ok: false, message: "Choose URL, domain, IP address or file hash." };
 }
-
-const awaitImportNetPlaceholder = { isIP: (_value: string) => 0 };
 
 export async function GET() {
   const supabase = await createClient();
