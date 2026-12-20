@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { lookupThreatFox, lookupUrlhaus } from "@/lib/intelligence/abusech";
+import { assessRisk, RISK_RULE_VERSION } from "@/lib/intelligence/risk";
 import type { IndicatorType, ProviderResult } from "@/lib/intelligence/types";
 
 export const dynamic = "force-dynamic";
@@ -59,12 +60,13 @@ export async function POST(_request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Could not start intelligence collection." }, { status: 500 });
   }
 
-  const results = await Promise.all([
+  const results: ProviderResult[] = await Promise.all([
     lookupUrlhaus(investigation.target, targetType, authKey),
     lookupThreatFox(investigation.target, targetType, authKey),
   ]);
 
-  const evidenceRows = results.map((result: ProviderResult) => ({
+  const assessment = assessRisk(results);
+  const evidenceRows = results.map((result) => ({
     user_id: user.id,
     investigation_id: investigation.id,
     source_id: sourceIds.get(result.provider) ?? null,
@@ -92,26 +94,30 @@ export async function POST(_request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Provider checks ran, but their results could not be saved." }, { status: 500 });
   }
 
-  const hasUsableProviderResult = results.some(
-    (result) => result.status === "success" || result.status === "not_found",
-  );
-  const finalStatus = hasUsableProviderResult ? "completed" : "failed";
   const completedAt = new Date().toISOString();
-
+  const finalStatus = assessment.level === "unknown" ? "failed" : "completed";
   const { error: updateError } = await supabase
     .from("investigations")
-    .update({ status: finalStatus, updated_at: completedAt, completed_at: completedAt })
+    .update({
+      status: finalStatus,
+      risk_score: assessment.score,
+      risk_level: assessment.level,
+      risk_rule_version: RISK_RULE_VERSION,
+      updated_at: completedAt,
+      completed_at: completedAt,
+    })
     .eq("id", investigation.id)
     .eq("user_id", user.id);
 
   if (updateError) {
-    return NextResponse.json({ error: "Results were saved, but the investigation status could not be updated." }, { status: 500 });
+    return NextResponse.json({ error: "Results were saved, but the assessment could not be saved." }, { status: 500 });
   }
 
   return NextResponse.json({
     investigationId: investigation.id,
     status: finalStatus,
     providers: results,
+    assessment: { ...assessment, ruleVersion: RISK_RULE_VERSION },
     note: "Passive lookups only. The submitted target was not opened or executed.",
   });
 }

@@ -183,12 +183,12 @@ export function DashboardContent() {
                   ["Judge access", "Active"],
                   ["Investigation intake", "Active"],
                   ["Intelligence providers", "Not configured"],
-                  ["Risk assessment engine", "Pending"],
+                  ["Risk assessment engine", "Ready"],
                   ["AI reporting", "Pending"],
                 ].map(([label, status], index) => (
                   <div key={label} className="flex items-center justify-between gap-3 text-xs">
                     <span className="text-slate-300">{label}</span>
-                    <span className={index < 4 ? "rounded-full bg-emerald-300/10 px-2 py-1 text-emerald-200" : "rounded-full bg-slate-800 px-2 py-1 text-slate-500"}>{status}</span>
+                    <span className={index < 6 ? "rounded-full bg-emerald-300/10 px-2 py-1 text-emerald-200" : "rounded-full bg-slate-800 px-2 py-1 text-slate-500"}>{status}</span>
                   </div>
                 ))}
               </div>
