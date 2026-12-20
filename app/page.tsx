@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { SignOutButton } from "@/app/components/sign-out-button";
 import { NewInvestigationForm } from "@/app/components/new-investigation-form";
+import { JudgeAccessGate } from "@/app/components/judge-access-gate";
 
 export const dynamic = "force-dynamic";
 
@@ -34,10 +35,6 @@ function Metric({
 
 export default async function Home() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   const [investigationCount, evidenceCount, sourceCount, recentResult] =
     await Promise.all([
       supabase.from("investigations").select("id", { count: "exact", head: true }),
@@ -56,6 +53,7 @@ export default async function Home() {
   );
 
   return (
+    <JudgeAccessGate>
     <main className="min-h-screen">
       <div className="mx-auto flex min-h-screen max-w-[1440px]">
         <aside className="hidden w-64 shrink-0 border-r border-[var(--border)] bg-[#090f18]/80 px-5 py-7 md:block">
@@ -77,8 +75,8 @@ export default async function Home() {
           </div>
           <div className="mt-auto pt-16">
             <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-3">
-              <p className="text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">Signed in as</p>
-              <p className="mt-2 truncate text-xs text-slate-300">{user?.email ?? "Authenticated user"}</p>
+              <p className="text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">Access mode</p>
+              <p className="mt-2 truncate text-xs text-slate-300">Judge demo session</p>
             </div>
           </div>
         </aside>
@@ -111,7 +109,7 @@ export default async function Home() {
             <Metric label="Investigations" value={String(investigationCount.count ?? 0)} detail="Your saved investigations" />
             <Metric label="Evidence records" value={String(evidenceCount.count ?? 0)} detail="Collected intelligence findings" />
             <Metric label="Active sources" value={String(sourceCount.count ?? 0)} detail="Enabled provider configurations" />
-            <Metric label="Account" value="Active" detail={user?.email ?? "Authenticated session"} />
+            <Metric label="Judge access" value="Ready" detail="Local PIN + Supabase session" />
           </div>
 
           <div className="mt-6">
@@ -156,7 +154,7 @@ export default async function Home() {
                 {[
                   ["Application shell", "Connected"],
                   ["Supabase database", "Connected"],
-                  ["Authentication", "Active"],
+                  ["Judge access", "Active"],
                   ["Investigation intake", "Active"],
                   ["Intelligence providers", "Not configured"],
                   ["Risk assessment engine", "Pending"],
@@ -176,5 +174,6 @@ export default async function Home() {
         </section>
       </div>
     </main>
+    </JudgeAccessGate>
   );
 }
