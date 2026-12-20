@@ -160,7 +160,7 @@ export async function POST(_request: Request, context: RouteContext) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: \`Bearer ${apiKey}\`,
+        Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
         model: "deepseek-chat",
