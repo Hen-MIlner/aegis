@@ -2,43 +2,48 @@
 
 **Autonomous Enhanced Guidance & Intelligence System**
 
-A.E.G.I.S. is a defensive threat-intelligence platform for ForgeHacks December 2026. It combines passive intelligence lookups, evidence normalisation, transparent risk assessment and AI-assisted explanations.
+A.E.G.I.S. is a defensive threat-intelligence platform for ForgeHacks December 2026. It is designed to combine passive intelligence lookups, evidence normalisation, transparent deterministic risk assessment and AI-assisted explanations.
 
-> Status: foundation and architecture stage. Application functionality is not yet implemented.
+## Current implementation
 
-## Objectives
-- Investigate URLs, domains, IP addresses and file hashes using passive reputation lookups.
-- Collect findings from independent intelligence providers.
-- Preserve source attribution, timestamps, confidence and uncertainty.
-- Produce explainable risk assessments, not unsupported AI verdicts.
-- Generate reports that distinguish evidence from AI interpretation.
+- Next.js 15, React and TypeScript application.
+- Supabase Postgres schema with row-level security.
+- Supabase email/password authentication using server-managed sessions.
+- Authenticated dashboard with live, owner-scoped database counts and investigation history.
+- Initial database migration in `supabase/migrations/`.
 
-## Planned stack
-- Next.js, React and TypeScript
-- Tailwind CSS
-- Supabase Auth and Postgres
-- Vercel
-- DeepSeek through a server-side provider adapter
-- Candidate sources: URLhaus, ThreatFox, MalwareBazaar, Google Safe Browsing and VirusTotal
+The investigation submission workflow, intelligence provider adapters, deterministic risk engine and AI reporting are not implemented yet.
 
-Provider terms, quotas, credentials and attribution requirements must be verified before implementation.
+## Local development
 
-## Workflow
-1. Validate and classify the submitted indicator.
-2. Create an investigation record.
-3. Query applicable providers using passive lookups.
-4. Normalise findings and preserve provenance.
-5. Calculate risk with documented deterministic rules.
-6. Generate an evidence-grounded AI explanation.
-7. Save the report and its limitations.
+1. Install Node.js 20.9 or later.
+2. Install dependencies with `npm install`.
+3. Copy `.env.example` to `.env.local`.
+4. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` using the values from your Supabase project.
+5. In Supabase Authentication settings, configure the site URL and allowed redirect URL for your local app (for example, `http://localhost:3000/auth/callback`).
+6. Start the app with `npm run dev`.
 
-## Documentation
+Use `npm run typecheck`, `npm run lint` and `npm run build` to validate changes.
+
+## Environment variables
+
+Only the Supabase URL and publishable key are exposed to the browser. The publishable key is designed for client use and does not bypass row-level security.
+
+`SUPABASE_SECRET_KEY`, AI provider keys and threat-intelligence credentials are server-only. Never add secrets to client components, commit real credentials, or use a service credential in browser code.
+
+For Vercel, add the public Supabase variables to the A.E.G.I.S. project for Preview and Production deployments. Add private provider credentials only when their server-side integrations are implemented.
+
+## Security model
+
+- User data is protected by row-level security and ownership constraints.
+- Browser database access is read-scoped except for a user's own profile.
+- Investigation, evidence, report and activity writes are reserved for trusted server-side operations.
+- External intelligence and AI output must be treated as untrusted evidence.
+- A.E.G.I.S. does not execute submitted files, automatically browse suspicious URLs or perform unauthorised active probing.
+
+## Project documentation
+
 - [Architecture](./ARCHITECTURE.md)
-- [Database design](./docs/DATABASE_SCHEMA.md)
+- [Database schema](./docs/DATABASE_SCHEMA.md)
 - [API specification](./docs/API_SPEC.md)
 - [Environment template](./.env.example)
-
-## Security
-Never expose Supabase secret keys or provider credentials in the browser. Enable and test RLS for user data. Validate inputs, constrain outbound requests to approved provider hosts, and treat external data and AI output as untrusted. Do not execute submitted files, browse submitted suspicious URLs, or perform unauthorised active scanning.
-
-This repository currently contains planning documents only. Migrations, application code, provider adapters, tests and deployment are future work.

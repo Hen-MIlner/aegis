@@ -1,14 +1,27 @@
-const navigation = ["Overview", "Investigations", "Intelligence sources", "Reports"];
+import { createClient } from "@/lib/supabase/server";
+import { SignOutButton } from "@/app/components/sign-out-button";
 
-function Mark() {
-  return (
-    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-300/30 bg-emerald-300/10 text-sm font-bold tracking-tight text-emerald-200">
-      A.
-    </div>
-  );
-}
+export const dynamic = "force-dynamic";
 
-function Metric({ label, value, detail }: { label: string; value: string; detail: string }) {
+type Investigation = {
+  id: string;
+  target: string;
+  target_type: string;
+  status: string;
+  risk_level: string;
+  risk_score: number | null;
+  created_at: string;
+};
+
+function Metric({
+  label,
+  value,
+  detail,
+}: {
+  label: string;
+  value: string;
+  detail: string;
+}) {
   return (
     <div className="rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-5">
       <p className="text-xs font-medium uppercase tracking-[0.16em] text-[var(--muted)]">{label}</p>
@@ -18,95 +31,143 @@ function Metric({ label, value, detail }: { label: string; value: string; detail
   );
 }
 
-export default function Home() {
+export default async function Home() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const [investigationCount, evidenceCount, sourceCount, recentResult] =
+    await Promise.all([
+      supabase.from("investigations").select("id", { count: "exact", head: true }),
+      supabase.from("evidence").select("id", { count: "exact", head: true }),
+      supabase.from("threat_sources").select("id", { count: "exact", head: true }).eq("enabled", true),
+      supabase
+        .from("investigations")
+        .select("id, target, target_type, status, risk_level, risk_score, created_at")
+        .order("created_at", { ascending: false })
+        .limit(6),
+    ]);
+
+  const recent = (recentResult.data ?? []) as Investigation[];
+  const hasQueryError = Boolean(
+    investigationCount.error || evidenceCount.error || sourceCount.error || recentResult.error,
+  );
+
   return (
     <main className="min-h-screen">
       <div className="mx-auto flex min-h-screen max-w-[1440px]">
-        <aside className="hidden w-64 shrink-0 border-r border-[var(--border)] bg-[#090e17]/80 px-5 py-6 md:flex md:flex-col">
-          <div className="flex items-center gap-3 px-1">
-            <Mark />
+        <aside className="hidden w-64 shrink-0 border-r border-[var(--border)] bg-[#090f18]/80 px-5 py-7 md:block">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-300/30 bg-emerald-300/10 text-sm font-semibold text-emerald-200">A.</div>
             <div>
-              <p className="text-sm font-semibold tracking-[0.18em] text-white">A.E.G.I.S.</p>
-              <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-[var(--muted)]">Threat intelligence</p>
+              <p className="text-sm font-semibold tracking-[0.16em] text-white">A.E.G.I.S.</p>
+              <p className="mt-0.5 text-[10px] uppercase tracking-[0.18em] text-[var(--muted)]">Threat intelligence</p>
             </div>
           </div>
-          <div className="mt-12">
-            <p className="px-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-600">Workspace</p>
-            <nav className="mt-3 space-y-1" aria-label="Main navigation">
-              {navigation.map((item, index) => (
-                <div key={item} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm ${index === 0 ? "border border-emerald-300/15 bg-emerald-300/10 text-emerald-100" : "text-slate-400"}`}>
-                  <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
-                  {item}
-                </div>
-              ))}
-            </nav>
+
+          <p className="mb-3 mt-12 px-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-600">Workspace</p>
+          <div className="space-y-1">
+            <div className="flex items-center gap-3 rounded-xl border border-emerald-300/15 bg-emerald-300/10 px-3 py-2.5 text-sm text-emerald-100">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" /> Overview
+            </div>
+            {["Investigations", "Intelligence sources", "Reports"].map((item) => (
+              <div key={item} className="rounded-xl px-3 py-2.5 text-sm text-slate-500">{item}</div>
+            ))}
           </div>
-          <div className="mt-auto rounded-xl border border-[var(--border)] bg-[var(--panel)] p-3">
-            <div className="flex items-center gap-2 text-xs font-medium text-slate-300"><span className="h-2 w-2 rounded-full bg-amber-300" /> Foundation build</div>
-            <p className="mt-2 text-xs leading-5 text-[var(--muted)]">The workspace is being assembled. Investigation services are not connected yet.</p>
+
+          <div className="mt-auto pt-16">
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-3">
+              <p className="text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">Signed in as</p>
+              <p className="mt-2 truncate text-xs text-slate-300">{user?.email ?? "Authenticated user"}</p>
+            </div>
           </div>
         </aside>
 
         <section className="min-w-0 flex-1 px-5 py-6 sm:px-8 lg:px-10">
           <header className="flex items-center justify-between border-b border-[var(--border)] pb-5">
-            <div className="flex items-center gap-3 md:hidden"><Mark /><span className="text-sm font-semibold tracking-[0.16em]">A.E.G.I.S.</span></div>
-            <div className="hidden text-xs text-[var(--muted)] md:block">WORKSPACE <span className="mx-2 text-slate-700">/</span> OVERVIEW</div>
-            <div className="flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--panel)] px-3 py-1.5 text-xs text-slate-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-300" /> Setup in progress
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-300">Autonomous Enhanced Guidance & Intelligence System</p>
+              <h1 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">Investigation overview</h1>
+              <p className="mt-2 text-sm text-[var(--muted)]">Evidence-led threat intelligence, in one workspace.</p>
             </div>
+            <SignOutButton />
           </header>
 
-          <div className="pt-10">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-emerald-300">Autonomous Enhanced Guidance & Intelligence System</p>
-            <div className="mt-3 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
-              <div>
-                <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">Investigation overview</h1>
-                <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--muted)]">A clear view of threat investigations, intelligence coverage and evidence-led assessments.</p>
+          <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-slate-200">Workspace status</p>
+              <p className="mt-1 text-xs text-[var(--muted)]">Live data from your Supabase project</p>
+            </div>
+            <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1.5 text-[11px] font-medium text-emerald-200">Database connected</span>
+          </div>
+
+          {hasQueryError && (
+            <div role="alert" className="mt-5 rounded-xl border border-amber-300/25 bg-amber-300/10 p-4 text-sm text-amber-100">
+              Some database queries could not be completed. Check the Supabase table permissions and project configuration.
+            </div>
+          )}
+
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <Metric label="Investigations" value={String(investigationCount.count ?? 0)} detail="Your saved investigations" />
+            <Metric label="Evidence records" value={String(evidenceCount.count ?? 0)} detail="Collected intelligence findings" />
+            <Metric label="Active sources" value={String(sourceCount.count ?? 0)} detail="Enabled provider configurations" />
+            <Metric label="Account" value="Active" detail={user?.email ?? "Authenticated session"} />
+          </div>
+
+          <div className="mt-6 grid gap-5 xl:grid-cols-[1.5fr_1fr]">
+            <section className="rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-semibold text-white">Recent investigations</h2>
+                  <p className="mt-1 text-xs text-[var(--muted)]">Latest records saved to your account</p>
+                </div>
+                <span className="rounded-full border border-[var(--border)] px-2.5 py-1 text-[10px] uppercase tracking-wider text-slate-500">Live</span>
               </div>
-              <div className="rounded-xl border border-emerald-300/20 bg-emerald-300/10 px-4 py-2.5 text-xs font-medium text-emerald-100">Core services not connected</div>
-            </div>
 
-            <div className="mt-9 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <Metric label="Investigations" value="—" detail="No investigations yet" />
-              <Metric label="Indicators reviewed" value="—" detail="Awaiting provider integration" />
-              <Metric label="Evidence records" value="—" detail="No evidence collected" />
-              <Metric label="Active sources" value="0" detail="Provider connections pending" />
-            </div>
-
-            <div className="mt-6 grid gap-4 xl:grid-cols-[1.4fr_1fr]">
-              <section className="rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-6">
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <h2 className="text-sm font-semibold text-white">Recent investigations</h2>
-                    <p className="mt-1 text-xs text-[var(--muted)]">Your latest indicator research will appear here.</p>
-                  </div>
-                  <span className="rounded-full border border-[var(--border)] px-2.5 py-1 text-[10px] uppercase tracking-wider text-slate-500">Empty</span>
+              {recent.length === 0 ? (
+                <div className="mt-6 flex min-h-48 flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border)] px-5 text-center">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--panel-soft)] text-emerald-200">⌕</div>
+                  <p className="mt-4 text-sm font-medium text-slate-200">No investigations yet</p>
+                  <p className="mt-1 max-w-sm text-xs leading-5 text-[var(--muted)]">Your investigation history will appear here once the submission workflow is implemented.</p>
                 </div>
-                <div className="mt-8 flex min-h-48 flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border)] bg-[#0a101a]/70 px-5 text-center">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--panel-soft)] text-lg text-emerald-200">⌕</div>
-                  <p className="mt-4 text-sm font-medium text-slate-200">No investigations created</p>
-                  <p className="mt-2 max-w-sm text-xs leading-5 text-[var(--muted)]">The investigation workflow will be enabled after authentication, database policies and intelligence providers are implemented.</p>
-                </div>
-              </section>
-
-              <section className="rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-6">
-                <h2 className="text-sm font-semibold text-white">System readiness</h2>
-                <p className="mt-1 text-xs text-[var(--muted)]">Foundation components</p>
-                <div className="mt-6 space-y-4">
-                  {["Application shell", "Supabase connection", "Authentication", "Intelligence providers", "Risk assessment engine", "AI reporting"].map((item, index) => (
-                    <div key={item} className="flex items-center justify-between gap-3 text-xs">
-                      <span className="text-slate-300">{item}</span>
-                      <span className={`rounded-full px-2 py-1 text-[10px] ${index === 0 ? "bg-emerald-300/10 text-emerald-200" : "bg-slate-800 text-slate-500"}`}>{index === 0 ? "Scaffolded" : "Pending"}</span>
+              ) : (
+                <div className="mt-5 divide-y divide-[var(--border)]">
+                  {recent.map((item) => (
+                    <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-slate-200">{item.target}</p>
+                        <p className="mt-1 text-xs text-[var(--muted)]">{item.target_type.toUpperCase()} · {new Date(item.created_at).toLocaleString()}</p>
+                      </div>
+                      <span className="rounded-full border border-[var(--border)] px-2.5 py-1 text-[10px] uppercase tracking-wider text-slate-400">{item.risk_level} · {item.status}</span>
                     </div>
                   ))}
                 </div>
-              </section>
-            </div>
+              )}
+            </section>
 
-            <footer className="mt-10 flex flex-col gap-2 border-t border-[var(--border)] pt-5 text-[10px] uppercase tracking-[0.14em] text-slate-600 sm:flex-row sm:items-center sm:justify-between">
-              <span>A.E.G.I.S. · Defensive intelligence workspace</span>
-              <span>Early development · Not for operational decisions</span>
-            </footer>
+            <section className="rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
+              <h2 className="text-sm font-semibold text-white">System readiness</h2>
+              <p className="mt-1 text-xs text-[var(--muted)]">Foundation services</p>
+              <div className="mt-6 space-y-4">
+                {[
+                  ["Application shell", "Connected"],
+                  ["Supabase database", "Connected"],
+                  ["Authentication", "Active"],
+                  ["Intelligence providers", "Not configured"],
+                  ["Risk assessment engine", "Pending"],
+                  ["AI reporting", "Pending"],
+                ].map(([label, status], index) => (
+                  <div key={label} className="flex items-center justify-between gap-3 text-xs">
+                    <span className="text-slate-300">{label}</span>
+                    <span className={index < 3 ? "rounded-full bg-emerald-300/10 px-2 py-1 text-emerald-200" : "rounded-full bg-slate-800 px-2 py-1 text-slate-500"}>{status}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-7 border-t border-[var(--border)] pt-4 text-[11px] leading-5 text-[var(--muted)]">
+                A.E.G.I.S. is a defensive intelligence workspace. Assessments are informational and require human review.
+              </p>
+            </section>
           </div>
         </section>
       </div>
