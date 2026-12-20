@@ -51,7 +51,13 @@ export function NewInvestigationForm() {
         const summary = (collection.providers ?? [])
           .map((provider: { provider: string; status: string }) => `${provider.provider}: ${provider.status.replace("_", " ")}`)
           .join(" · ");
-        setMessage(`Collection finished — ${summary}`);
+        const assessment = collection.assessment as
+          | { level: string; score: number | null; summary: string }
+          | undefined;
+        const risk = assessment
+          ? `Risk: ${assessment.level.toUpperCase()}${assessment.score === null ? "" : ` (${assessment.score}/100)`} — ${assessment.summary}`
+          : "Risk assessment was not returned.";
+        setMessage(`Collection finished — ${summary}. ${risk}`);
       }
       router.refresh();
     } catch {
