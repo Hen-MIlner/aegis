@@ -1,10 +1,12 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
 
 type TargetType = "url" | "domain" | "ip" | "hash";
 
 export function NewInvestigationForm() {
+  const router = useRouter();
   const [target, setTarget] = useState("");
   const [targetType, setTargetType] = useState<TargetType>("domain");
   const [message, setMessage] = useState("");
@@ -28,11 +30,32 @@ export function NewInvestigationForm() {
         return;
       }
 
+      const investigationId = result.investigation?.id as string | undefined;
       setTarget("");
-      setMessage("Investigation saved. Intelligence collection is not connected yet.");
-      window.location.reload();
+
+      if (!investigationId) {
+        setMessage("Investigation saved, but its ID was not returned.");
+        router.refresh();
+        return;
+      }
+
+      setMessage("Investigation saved. Running passive intelligence checks…");
+      const collectionResponse = await fetch(`/api/investigations/${investigationId}/collect`, {
+        method: "POST",
+      });
+      const collection = await collectionResponse.json();
+
+      if (!collectionResponse.ok) {
+        setMessage(collection.error ?? "Investigation saved, but collection could not complete.");
+      } else {
+        const summary = (collection.providers ?? [])
+          .map((provider: { provider: string; status: string }) => `${provider.provider}: ${provider.status.replace("_", " ")}`)
+          .join(" · ");
+        setMessage(`Collection finished — ${summary}`);
+      }
+      router.refresh();
     } catch {
-      setMessage("Network error. Please try again.");
+      setMessage("Network error. The investigation may have been saved; refresh to check.");
     } finally {
       setBusy(false);
     }
@@ -78,7 +101,7 @@ export function NewInvestigationForm() {
             disabled={busy || !target.trim()}
             className="w-full rounded-xl bg-emerald-300 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-200 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {busy ? "Saving…" : "Create investigation"}
+            {busy ? "Collecting…" : "Investigate"}
           </button>
         </div>
       </form>

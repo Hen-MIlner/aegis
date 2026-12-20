@@ -2,48 +2,46 @@
 
 **Autonomous Enhanced Guidance & Intelligence System**
 
-A.E.G.I.S. is a defensive threat-intelligence platform for ForgeHacks December 2026. It is designed to combine passive intelligence lookups, evidence normalisation, transparent deterministic risk assessment and AI-assisted explanations.
+A.E.G.I.S. is a defensive threat-intelligence platform for ForgeHacks December 2026. It combines passive intelligence lookups, evidence normalisation, transparent deterministic risk assessment and AI-assisted explanations.
 
 ## Current implementation
 
-- Next.js 15, React and TypeScript application.
-- Supabase Postgres schema with row-level security.
-- Supabase email/password authentication using server-managed sessions.
-- Authenticated dashboard with live, owner-scoped database counts and investigation history.
-- Initial database migration in `supabase/migrations/`.
+- Next.js 15, React and TypeScript.
+- Supabase Postgres with row-level security and email/password authentication.
+- Authenticated dashboard and owner-scoped investigation intake.
+- Passive provider adapters for URLhaus and ThreatFox.
+- Normalised provider check records saved to the evidence table.
+- Explicit provider states: success, not found, rate limited, unavailable and error.
+- User-submitted URLs are never opened or fetched by A.E.G.I.S.
 
-The investigation submission workflow, intelligence provider adapters, deterministic risk engine and AI reporting are not implemented yet.
+The deterministic risk engine and AI reporting are not implemented yet. A provider returning no match is not evidence that an indicator is safe.
+
+## Intelligence providers
+
+URLhaus is queried for URL indicators. ThreatFox supports exact URL, domain and IP lookups, plus MD5 and SHA-256 hash searches. ThreatFox's documented hash endpoint does not support SHA-1; those checks are explicitly marked unavailable.
+
+Both community APIs require an abuse.ch Auth-Key. Add it as the server-only `ABUSECH_AUTH_KEY` environment variable in Vercel for the environments you want to use. Never use a `NEXT_PUBLIC_` prefix for this credential. If it is absent, the app records the provider as unavailable rather than pretending a lookup succeeded.
+
+Community API access is subject to abuse.ch fair-use and terms. Review the provider documentation before production or commercial use:
+- [URLhaus Community API](https://urlhaus.abuse.ch/api/)
+- [ThreatFox Community API](https://threatfox.abuse.ch/api/)
 
 ## Local development
 
 1. Install Node.js 20.9 or later.
 2. Install dependencies with `npm install`.
 3. Copy `.env.example` to `.env.local`.
-4. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` using the values from your Supabase project.
-5. In Supabase Authentication settings, configure the site URL and allowed redirect URL for your local app (for example, `http://localhost:3000/auth/callback`).
-6. Start the app with `npm run dev`.
+4. Set the Supabase URL and publishable key.
+5. Set `ABUSECH_AUTH_KEY` to enable URLhaus and ThreatFox lookups.
+6. Configure the Supabase Auth site URL and callback allowlist for your local and deployed app.
+7. Start the app with `npm run dev`.
 
-Use `npm run typecheck`, `npm run lint` and `npm run build` to validate changes.
+Validation commands: `npm run typecheck`, `npm run lint` and `npm run build`.
 
-## Environment variables
+## Security boundaries
 
-Only the Supabase URL and publishable key are exposed to the browser. The publishable key is designed for client use and does not bypass row-level security.
-
-`SUPABASE_SECRET_KEY`, AI provider keys and threat-intelligence credentials are server-only. Never add secrets to client components, commit real credentials, or use a service credential in browser code.
-
-For Vercel, add the public Supabase variables to the A.E.G.I.S. project for Preview and Production deployments. Add private provider credentials only when their server-side integrations are implemented.
-
-## Security model
-
-- User data is protected by row-level security and ownership constraints.
-- Browser database access is read-scoped except for a user's own profile.
-- Investigation, evidence, report and activity writes are reserved for trusted server-side operations.
-- External intelligence and AI output must be treated as untrusted evidence.
-- A.E.G.I.S. does not execute submitted files, automatically browse suspicious URLs or perform unauthorised active probing.
-
-## Project documentation
-
-- [Architecture](./ARCHITECTURE.md)
-- [Database schema](./docs/DATABASE_SCHEMA.md)
-- [API specification](./docs/API_SPEC.md)
-- [Environment template](./.env.example)
+- User data is protected by row-level security and ownership checks.
+- Provider credentials remain server-side.
+- Provider API destinations are fixed; submitted indicators are never used as request destinations.
+- Provider responses are untrusted evidence and must not be treated as instructions.
+- No submitted files are executed, no suspicious URLs are browsed, and no unauthorised active probing is performed.
