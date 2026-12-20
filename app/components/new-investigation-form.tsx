@@ -54,7 +54,7 @@ export function NewInvestigationForm() {
 
       setInvestigationId(id);
       setMessage("Investigation saved. Running passive intelligence checks…");
-      const collectionResponse = await fetch(\`/api/investigations/\${id}/collect\`, {
+      const collectionResponse = await fetch(`/api/investigations/\${id}/collect`, {
         method: "POST",
       });
       const collection = await collectionResponse.json();
@@ -63,15 +63,15 @@ export function NewInvestigationForm() {
         setMessage(collection.error ?? "Investigation saved, but collection could not complete.");
       } else {
         const summary = (collection.providers ?? [])
-          .map((provider: { provider: string; status: string }) => \`\${provider.provider}: \${provider.status.replace("_", " ")}\`)
+          .map((provider: { provider: string; status: string }) => `\${provider.provider}: \${provider.status.replace("_", " ")}`)
           .join(" · ");
         const assessment = collection.assessment as
           | { level: string; score: number | null; summary: string }
           | undefined;
         const risk = assessment
-          ? \`Risk: \${assessment.level.toUpperCase()}\${assessment.score === null ? "" : \` (\${assessment.score}/100)\`} — \${assessment.summary}\`
+          ? `Risk: \${assessment.level.toUpperCase()}\${assessment.score === null ? "" : ` (\${assessment.score}/100)`} — \${assessment.summary}`
           : "Risk assessment was not returned.";
-        setMessage(\`Collection finished — \${summary}. \${risk}\`);
+        setMessage(`Collection finished — \${summary}. \${risk}`);
       }
       router.refresh();
     } catch {
@@ -88,7 +88,7 @@ export function NewInvestigationForm() {
     setReport(null);
 
     try {
-      const response = await fetch(\`/api/investigations/\${investigationId}/report\`, {
+      const response = await fetch(`/api/investigations/\${investigationId}/report`, {
         method: "POST",
       });
       const result = await response.json();
