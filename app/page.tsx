@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { SignOutButton } from "@/app/components/sign-out-button";
+import { NewInvestigationForm } from "@/app/components/new-investigation-form";
 
 export const dynamic = "force-dynamic";
 
@@ -65,17 +66,15 @@ export default async function Home() {
               <p className="mt-0.5 text-[10px] uppercase tracking-[0.18em] text-[var(--muted)]">Threat intelligence</p>
             </div>
           </div>
-
           <p className="mb-3 mt-12 px-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-600">Workspace</p>
           <div className="space-y-1">
             <div className="flex items-center gap-3 rounded-xl border border-emerald-300/15 bg-emerald-300/10 px-3 py-2.5 text-sm text-emerald-100">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" /> Overview
             </div>
-            {["Investigations", "Intelligence sources", "Reports"].map((item) => (
-              <div key={item} className="rounded-xl px-3 py-2.5 text-sm text-slate-500">{item}</div>
-            ))}
+            <div className="rounded-xl px-3 py-2.5 text-sm text-slate-500">Investigations</div>
+            <div className="rounded-xl px-3 py-2.5 text-sm text-slate-500">Intelligence sources</div>
+            <div className="rounded-xl px-3 py-2.5 text-sm text-slate-500">Reports</div>
           </div>
-
           <div className="mt-auto pt-16">
             <div className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-3">
               <p className="text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">Signed in as</p>
@@ -85,7 +84,7 @@ export default async function Home() {
         </aside>
 
         <section className="min-w-0 flex-1 px-5 py-6 sm:px-8 lg:px-10">
-          <header className="flex items-center justify-between border-b border-[var(--border)] pb-5">
+          <header className="flex items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-300">Autonomous Enhanced Guidance & Intelligence System</p>
               <h1 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">Investigation overview</h1>
@@ -115,6 +114,10 @@ export default async function Home() {
             <Metric label="Account" value="Active" detail={user?.email ?? "Authenticated session"} />
           </div>
 
+          <div className="mt-6">
+            <NewInvestigationForm />
+          </div>
+
           <div className="mt-6 grid gap-5 xl:grid-cols-[1.5fr_1fr]">
             <section className="rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3">
@@ -129,7 +132,7 @@ export default async function Home() {
                 <div className="mt-6 flex min-h-48 flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border)] px-5 text-center">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--panel-soft)] text-emerald-200">⌕</div>
                   <p className="mt-4 text-sm font-medium text-slate-200">No investigations yet</p>
-                  <p className="mt-1 max-w-sm text-xs leading-5 text-[var(--muted)]">Your investigation history will appear here once the submission workflow is implemented.</p>
+                  <p className="mt-1 max-w-sm text-xs leading-5 text-[var(--muted)]">Create an investigation above. Your saved indicators will appear here.</p>
                 </div>
               ) : (
                 <div className="mt-5 divide-y divide-[var(--border)]">
@@ -154,13 +157,14 @@ export default async function Home() {
                   ["Application shell", "Connected"],
                   ["Supabase database", "Connected"],
                   ["Authentication", "Active"],
+                  ["Investigation intake", "Active"],
                   ["Intelligence providers", "Not configured"],
                   ["Risk assessment engine", "Pending"],
                   ["AI reporting", "Pending"],
                 ].map(([label, status], index) => (
                   <div key={label} className="flex items-center justify-between gap-3 text-xs">
                     <span className="text-slate-300">{label}</span>
-                    <span className={index < 3 ? "rounded-full bg-emerald-300/10 px-2 py-1 text-emerald-200" : "rounded-full bg-slate-800 px-2 py-1 text-slate-500"}>{status}</span>
+                    <span className={index < 4 ? "rounded-full bg-emerald-300/10 px-2 py-1 text-emerald-200" : "rounded-full bg-slate-800 px-2 py-1 text-slate-500"}>{status}</span>
                   </div>
                 ))}
               </div>
